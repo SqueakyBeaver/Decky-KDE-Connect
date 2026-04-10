@@ -3,5 +3,5 @@ dev = ["basedpyright"]
 
 [tool.basedpyright]
 include = ["."]
-extraPaths = ["py_modules/", "decky-loader/backend/decky_loader/plugin/imports"]
+extraPaths = ["py_modules/", "../decky-loader/backend/decky_loader/plugin/imports", "../decky-loader/backend/decky_loader"]
 typeCheckingMode = "standard"
