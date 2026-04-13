@@ -46,8 +46,7 @@
           packages = with pkgs;
             [
               nodejs
-              nodePackages.pnpm
-              yarn
+              pnpm
             ]
             ++ (with python.pkgs; [
               venvShellHook

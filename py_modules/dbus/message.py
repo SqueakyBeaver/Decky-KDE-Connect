@@ -1,6 +1,5 @@
 from dataclasses import dataclass, field
-from enum import IntEnum, IntFlag
-from io import BytesIO
+from enum import Flag, IntEnum
 from typing import Any
 
 from dbus.signatures import (
@@ -23,7 +22,7 @@ class MessageType(IntEnum):
     SIGNAL = 0x4
 
 
-class MessageFlag(IntFlag):
+class MessageFlag(Flag):
     NONE = 0x0
     NO_REPLY_EXPECTED = 0x1
     NO_AUTO_START = 0x2
@@ -75,7 +74,11 @@ class MessageHeader:
 
         self.buffer += b"\0" * offset
 
+
+
     def marshall(self):
+        self.buffer = bytearray()
+
         self.buffer = bytearray(
             [
                 self.endianness,
@@ -89,49 +92,9 @@ class MessageHeader:
             4, "little"
         )
 
-        self.buffer += Dictionary(Byte(), Variant(), pad_arr_length=False).pack(
-            self.header_fields
-        )
+        self.buffer += Dictionary(Byte(), Variant(), pad_arr_length=False).pack(self.header_fields)
 
         self.align(8)
-
-    @classmethod
-    def decode(cls, buf: BytesIO):
-        """
-        Decode a byte string into a message header
-
-        :param buf: The bytes to decode
-        :returns: The MessageHeader object and the bytes after the message header
-        """
-        """
-        Example:
-        l \x02 \x01 \x01 
-        \x0b \x00 \x00 \x00 
-        \x01 \x00 \x00 \x00
-        
-        Header Fields:
-        Size: \x3d \x00 \x00 \x00 {
-            \x06: \x01s\x00 \x06\x00\x00\x00 :1.396\x00
-            \x00
-            \x05: \x01u\x00 \x01\x00\x00\x00
-            \x08: \x01g\x00 \x01s\x00
-            \x00
-            \x07: \x01s\x00 \x14\x00\x00\x00 org.freedesktop.DBus\x00
-        }
-        """
-        endianness = buf.read(1)
-        byteorder = "big" if endianness == b"B" else "little"
-
-        msg_type = MessageType.from_bytes(buf.read(1))
-        msg_flags = MessageFlag.from_bytes(buf.read(1))
-        protocol_ver = int.from_bytes(buf.read(1))
-
-        body_len = int.from_bytes(buf.read(4), byteorder)
-        serial = int.from_bytes(buf.read(4), byteorder)
-
-        field_dict = Dictionary(Byte(), Variant(), byteorder=byteorder).decode(buf)
-
-        print(field_dict)
 
 
 @dataclass
@@ -159,14 +122,9 @@ class MessageBody:
             self.align(sig.align)
             self.buffer += sig.pack(data)
 
-
 _serial = 1
 
-
 class Message:
-    header: MessageHeader
-    body: MessageBody
-
     def __init__(
         self,
         *,
@@ -214,7 +172,9 @@ class Message:
             self.message_type,
             MessageFlag.NONE,
             len(self.body.buffer),
-            self.serial,
+            
+            \x06\x00\x00\x00:1.396\x00l\x04\x01\x01\x0b\x00\x00\x00\x02\x00\x00\x00\x8d\x00\x00\x00\x01\x01o\x00\x15\x00\x00\x00/org/freedesktop/DBus\x00\x00\x00\x02\x01s\x00\x14\x00\x00\x00org.freedesktop.DBus\x00\x00\x00\x00\x03\x01s\x00\x0c\x00\x00\x00NameAcquired\x00\x00\x00\x00\x06\x01s\x00\x06\x00\x00\x00:1.396\x00\x00\x08\x01g\x00\x01s\x00\x00\x07\x01s\x00\x14\x00\x00\x00org.freedesktop.DBus\x00\x00\x00\x00\x06\x00\x00\x00:1.396\x00'
+self.serial,
             {
                 HeaderField.PATH: (ObjectPath(), self.obj_path),
                 HeaderField.INTERFACE: (String(), self.interface),
@@ -227,59 +187,3 @@ class Message:
 
         return self.header.buffer + self.body.buffer
 
-    @classmethod
-    def decode(cls, msg_bytes: bytes):
-        """
-        Decode one message from a given byte string
-
-        :param msg_bytes: The bytes to parse
-        :returns: The byte string after the message that was decoded
-        """
-        """
-        Example:
-        l \x02 \x01 \x01 
-        \x0b \x00 \x00 \x00 
-        \x01 \x00 \x00 \x00
-        
-        Header Fields:
-        Size: \x3d \x00 \x00 \x00 {
-            \x06: \x01s\x00 \x06\x00\x00\x00 :1.396\x00
-            \x00
-            \x05: \x01u\x00 \x01\x00\x00\x00
-            \x08: \x01g\x00 \x01s\x00
-            \x00
-            \x07: \x01s\x00 \x14\x00\x00\x00 org.freedesktop.DBus\x00
-        }
-        Body:
-        \x06\x00\x00\x00 :1.396\x00
-        
-        Signal:
-        l \x04 \x01 \x01 
-        \x0b\x00\x00\x00
-        \x02\x00\x00\x00
-
-        \x8d\x00\x00\x00 {
-            \x01: \x01o\x00 \x15\x00\x00\x00 /org/freedesktop/DBus\x00
-            \x00\x00
-            \x02: \x01s\x00 \x14\x00\x00\x00 org.freedesktop.DBus\x00 
-            \x00\x00\x00
-            \x03: \x01s\x00 \x0c\x00\x00\x00 NameAcquired\x00
-            \x00\x00\x00
-            \x06: \x01s\x00 \x06\x00\x00\x00 :1.396\x00
-            \x00
-            \x08: \x01g\x00 \x01s\x00 
-            \x00
-            \x07: \x01s\x00 \x14\x00\x00\x00 org.freedesktop.DBus\x00
-            \x00\x00\x00
-        }
-        \x06\x00\x00\x00 :1.396\x00'
-        """
-        buf = BytesIO(msg_bytes)
-
-        header = MessageHeader.decode(buf)
-
-
-if __name__ == "__main__":
-    Message.decode(
-        b"l\x02\x01\x01\x0b\x00\x00\x00\x01\x00\x00\x00\x3d\x00\x00\x00\x06\x01s\x00\x06\x00\x00\x00:1.396\x00\x00\x05\x01u\x00\x01\x00\x00\x00\x08\x01g\x00\x01s\x00\x00\x07\x01s\x00\x14\x00\x00\x00org.freedesktop.DBus\x00\x06\x00\x00\x00:1.396\x00"
-    )

@@ -1,0 +1,10 @@
+<!DOCTYPE node PUBLIC "-//freedesktop//DTD D-BUS Object Introspection 1.0//EN" "http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd">
+<node>
+  <interface name="org.kde.kdeconnect.device.telephony">
+    <signal name="callReceived">
+      <arg name="event" type="s" direction="out"/>
+      <arg name="number" type="s" direction="out"/>
+      <arg name="contactName" type="s" direction="out"/>
+    </signal>
+  </interface>
+</node>
