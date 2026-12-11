@@ -1,3 +1,22 @@
+import json
+
+from sdbus import DbusInterfaceCommonAsync
+
+
+class KDEConnectModule(DbusInterfaceCommonAsync):
+    def __init__(self, device_id: str = "", *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.device_id = device_id
+
+    async def initialize(self) -> None:
+        return
+
+    async def to_json(self):
+        return json.dumps(
+            {"device_id": self.device_id} | await self.properties_get_all_dict("ignore")
+        )
+
+
 from .battery import BatteryModule
 from .clipboard import ClipboardModule
 from .connectivity_report import ConnectivityReportModule
@@ -26,17 +45,18 @@ __all__ = [
     "ContactsModule",
     "ConversationsModule",
     "DaemonModule",
-    "DeviceModule",
     "DeviceFindMyPhoneModule",
+    "DeviceModule",
+    "DeviceNotificationsModule",
+    "DeviceSftpModule",
+    "KDEConnectModule",
     "LockDeviceModule",
     "MprisRemoteModule",
     "NotificationModule",
-    "DeviceNotificationsModule",
     "RemoteCommandsModule",
     "RemoteControlModule",
     "RemoteKeyboardModule",
     "RemoteSystemVolumeModule",
-    "DeviceSftpModule",
     "ShareModule",
     "SmsModule",
     "VirtualMonitorModule",

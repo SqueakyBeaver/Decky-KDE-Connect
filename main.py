@@ -1,6 +1,9 @@
 import asyncio
 import os
 
+from kde_connect import KDEConnectDevice
+from kde_connect.modules import DaemonModule
+
 # The decky plugin module is located at decky-loader/plugin
 # For easy intellisense checkout the decky-loader code repo
 # and add the `decky-loader/plugin/imports` path to `python.analysis.extraPaths` in `.vscode/settings.json`
@@ -28,13 +31,11 @@ class Plugin:
     # completely removed
     async def _unload(self):
         decky.logger.info("Goodnight World!")
-        pass
 
     # Function called after `_unload` during uninstall, utilize this to clean up processes and other remnants of your
     # plugin that may remain on the system
     async def _uninstall(self):
         decky.logger.info("Goodbye World!")
-        pass
 
     async def start_timer(self):
         self.loop.create_task(self.long_running())
@@ -53,3 +54,18 @@ class Plugin:
             os.path.join(decky.DECKY_HOME, "template"),
             os.path.join(decky.DECKY_USER_HOME, ".local", "share", PROJECT_NAME),
         )
+
+    async def get_devices(self, onlyReachable: bool = False, onlyPaired: bool = False):
+        return await DaemonModule().device_names(onlyReachable, onlyPaired)
+
+    async def get_device_info(self, device_id: str):
+        device = KDEConnectDevice(device_id)
+        await device.initialize_plugins()
+
+        return await device.properties_get_all_dict() | {
+            "id": device_id,
+            "enabled_plugins": await device.loaded_plugins(),
+            "battery_level": await device.battery_level,
+            "is_charging": await device.is_charging,
+            "active_notifications": 5
+        }

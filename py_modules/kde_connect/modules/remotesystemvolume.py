@@ -1,9 +1,12 @@
 from kde_connect.interfaces import OrgKdeKdeconnectDeviceRemotesystemvolumeInterface
+from kde_connect.modules import KDEConnectModule
 
 
-class RemoteSystemVolumeModule(OrgKdeKdeconnectDeviceRemotesystemvolumeInterface):
-    def __init__(self, device_id: str) -> None:
-        super().__init__()
+class RemoteSystemVolumeModule(
+    KDEConnectModule, OrgKdeKdeconnectDeviceRemotesystemvolumeInterface
+):
+    def __init__(self, device_id: str, *args, **kwargs) -> None:
+        super().__init__(device_id, *args, **kwargs)
 
         self._proxify(
             "org.kde.kdeconnect",

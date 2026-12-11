@@ -1,11 +1,12 @@
 from kde_connect.interfaces import OrgKdeKdeconnectDeviceSftpInterface
+from kde_connect.modules import KDEConnectModule
 
 
-class DeviceSftpModule(OrgKdeKdeconnectDeviceSftpInterface):
-    def __init__(self, device_id: str) -> None:
-        super().__init__()
+class DeviceSftpModule(KDEConnectModule, OrgKdeKdeconnectDeviceSftpInterface):
+    def __init__(self, device_id: str, *args, **kwargs) -> None:
+        super().__init__(device_id, *args, **kwargs)
 
         self._proxify(
             "org.kde.kdeconnect",
-            f"/modules/kdeconnect/devices/{device_id}/devicesftp",
+            f"/modules/kdeconnect/devices/{device_id}/sftp",
         )
